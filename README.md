@@ -297,7 +297,7 @@ Set brightness per screen (dual-screen support).
 ```kotlin
 fun setLcdBackLight(brightness: Int): Int
 ```
-Set primary screen backlight brightness.
+Set primary screen backlight brightness. On `RK3566` this does nothing and returns `0`. Use `setBrightness` instead.
 
 | Parameter | Description |
 |:--|:--|
@@ -308,7 +308,7 @@ Set primary screen backlight brightness.
 ```kotlin
 fun setEDPBackLight(brightness: Int): Int
 ```
-Set secondary screen (EDP) backlight brightness.
+Set secondary screen (EDP) backlight brightness. On `RK3566` this does nothing and returns `0`.
 
 | Parameter | Description |
 |:--|:--|
@@ -353,7 +353,7 @@ Get current rotation angle for a screen.
 ```kotlin
 fun setLcdBackLightEnable(screenId: Int, enable: Boolean): Int
 ```
-Turn screen backlight on or off.
+Turn screen backlight on or off. On `RK3566` only the main screen (`0`) is supported.
 
 | Parameter | Description |
 |:--|:--|
@@ -365,7 +365,7 @@ Turn screen backlight on or off.
 ```kotlin
 fun getLcdBackLightEnable(screenId: Int): Int
 ```
-Get screen backlight status.
+Get screen backlight status. On `RK3566`, `Zentron` and `Zentron21` only the main screen (`0`) is supported.
 
 | Return | Description |
 |:--|:--|
@@ -520,7 +520,7 @@ Show or hide the status bar. `true` = show, `false` = hide.
 ```kotlin
 fun setStatusBarDrag(enable: Boolean): Int
 ```
-Enable or disable status bar pull-down. `true` = allow drag, `false` = disable.
+Enable or disable status bar pull-down. `true` = allow drag, `false` = disable. On `Zentron` and `Zentron21` this also blocks swiping in the navigation bar.
 
 ---
 
@@ -852,7 +852,7 @@ fun netGetImeiNumber(): String?
 fun netGetIccidNumber(): String?
 fun netGetImsiNumber(): String?
 ```
-Get mobile network identifiers (IMEI, ICCID, IMSI).
+Get mobile network identifiers (IMEI, ICCID, IMSI). Returns `null` when the value can't be read.
 
 ---
 
@@ -923,7 +923,7 @@ Set network priority (takes effect after reboot).
 ```kotlin
 fun netGetNetworkPriority(): Array<String?>?
 ```
-Get current network priority order.
+Get current network priority order. Only `S3568` reads the configured order. The other models always return Android's default order: `eth0`, `wlan0`, `mobile`.
 
 ---
 
@@ -1643,7 +1643,7 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | `scheduleReboot` | Yes | Yes | Yes | Yes |
 | `setTurnOffOnAlarm` | Yes | Yes | Yes | Yes |
 | `setAutoPowerOnOff` | Yes | Yes | Yes | Yes |
-| `getAutoPowerSchedule` | - | Yes | - | Yes |
+| `getAutoPowerSchedule` | Yes | Yes | - | Yes |
 
 ### Display & Brightness
 
@@ -1657,8 +1657,8 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | `getDisplayRotation` | - | Yes | Yes | Yes |
 | `setLcdBackLight` | Yes | - | Yes | Yes |
 | `setEDPBackLight` | Yes | - | Yes | Yes |
-| `setLcdBackLightEnable` | Yes | - | Yes | - |
-| `getLcdBackLightEnable` | Yes | - | Yes | - |
+| `setLcdBackLightEnable` | Yes | Yes | Yes | - |
+| `getLcdBackLightEnable` | Yes | Yes | Yes | Yes |
 | `setTimeOut` | Yes | Yes | Yes | Yes |
 | `getTimeOut` | Yes | Yes | Yes | Yes |
 | `setScreenOutputs` | Yes | Yes | Yes | - |
@@ -1669,7 +1669,7 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | Method | RK3576 | RK3566 | S3568 | Zentron |
 |:--|:--:|:--:|:--:|:--:|
 | `toggleRedLight` | Yes | Yes | Yes | Yes |
-| `toggleWhiteLight` | Yes | - | Yes | Yes |
+| `toggleWhiteLight` | Yes | Yes | Yes | Yes |
 | `turnOnGreenLight` | Yes | Yes | Yes | Yes |
 | `turnOnRedLight` | Yes | Yes | Yes | Yes |
 | `turnOnWhiteLight` | Yes | Yes | Yes | Yes |
@@ -1683,7 +1683,7 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | Method | RK3576 | RK3566 | S3568 | Zentron |
 |:--|:--:|:--:|:--:|:--:|
 | `setStatusBar` | Yes | Yes | Yes | Yes |
-| `setStatusBarDrag` | Yes | Yes | Yes | - |
+| `setStatusBarDrag` | Yes | Yes | Yes | Yes |
 | `setNavigationBar` | Yes | Yes | Yes | Yes |
 | `setGestureBar` | Yes | Yes | Yes | Yes |
 | `hideStatusBarAndDisableGestureBar` | Yes | Yes | Yes | Yes |
@@ -1694,10 +1694,10 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | Method | RK3576 | RK3566 | S3568 | Zentron |
 |:--|:--:|:--:|:--:|:--:|
 | `getIOPortStatus` | Yes | Yes | Yes | Yes |
-| `getGpioDirection` | Yes | - | Yes | Yes |
-| `setGpioDirection` | Yes | - | Yes | Yes |
+| `getGpioDirection` | Yes | Yes | Yes | Yes |
+| `setGpioDirection` | Yes | Yes | Yes | Yes |
 | `setRelayIoMode` | Yes | Yes | Yes | Yes |
-| `getRelayIoMode` | Yes | Yes | Yes | Yes |
+| `getRelayIoMode` | Yes | Yes | Yes | - |
 | `setRelayIoValue` | Yes | Yes | Yes | Yes |
 | `getRelayIoValue` | Yes | Yes | Yes | Yes |
 | `applyOpenRelay` | Yes | Yes | Yes | Yes |
@@ -1720,7 +1720,7 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | `setSystemBootApp` | Yes | Yes | Yes | - |
 | `getSystemBootApp` | - | - | Yes | - |
 | `setDaemonsActivity` | Yes | Yes | Yes | - |
-| `getDaemonsActivity` | - | - | Yes | - |
+| `getDaemonsActivity` | Yes | - | Yes | - |
 | `isDaemonsActivityVerifiable` | Yes | Yes | Yes | Yes |
 
 ### Network
@@ -1731,14 +1731,14 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | `netGetMacAddress` | Yes | Yes | Yes | Yes |
 | `netSetNetWork` | Yes | Yes | Yes | Yes |
 | `netGetNetWork` | Yes | Yes | Yes | Yes |
-| `netSetNetWorkModel` | Yes | - | Yes | Yes |
+| `netSetNetWorkModel` | Yes | Yes | Yes | Yes |
 | `netGetNetWorkModel` | Yes | Yes | Yes | Yes |
 | `netGetWifiRssi` | Yes | Yes | Yes | Yes |
 | `netSetWifiAp` | Yes | Yes | Yes | Yes |
 | `netGetWifiAp` | Yes | Yes | Yes | Yes |
 | `netSetWifiConnect` | Yes | Yes | Yes | Yes |
 | `netGetNetWorkInf` | Yes | Yes | Yes | Yes |
-| `netGetImeiNumber` | - | Yes | Yes | - |
+| `netGetImeiNumber` | Yes | Yes | Yes | Yes |
 | `netGetIccidNumber` | Yes | Yes | Yes | Yes |
 | `netGetImsiNumber` | Yes | Yes | Yes | Yes |
 | `setMobileDataEnabled` | Yes | Yes | Yes | Yes |
@@ -1747,7 +1747,7 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | `netGetNetworkProtectConfig` | Yes | - | Yes | - |
 | `readNetworkProtectPolicy` | Yes | - | Yes | - |
 | `netSetNetworkPriority` | - | - | Yes | - |
-| `netGetNetworkPriority` | - | - | Yes | - |
+| `netGetNetworkPriority` | Yes | Yes | Yes | Yes |
 | `netSetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
 | `netGetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
 
@@ -1760,7 +1760,7 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 | `getEthIPAddress` | Yes | Yes | Yes | Yes |
 | `getEthMacAddress` | Yes | Yes | Yes | Yes |
 | `setEthIPAddress` | Yes | Yes | Yes | Yes |
-| `setTimeFromNetwork` | - | - | Yes | Yes |
+| `setTimeFromNetwork` | Yes | Yes | Yes | Yes |
 
 ### USB, Storage & Misc
 
@@ -1777,8 +1777,8 @@ The **Zentron** column also covers **Zentron21**, with one difference: Zentron21
 
 | Method | RK3576 | RK3566 | S3568 | Zentron |
 |:--|:--:|:--:|:--:|:--:|
-| `getScreenShot` | Yes | Yes | Yes | - |
-| `getScreenShotBitmap` | Yes | Yes | Yes | - |
+| `getScreenShot` | Yes | Yes | Yes | Yes |
+| `getScreenShotBitmap` | Yes | Yes | Yes | Yes |
 
 ### Logs
 
