@@ -49,13 +49,31 @@ Android SDK for controlling Lamasa kiosk hardware. Provides a unified API for de
 ## How to Add Lib to Your Project
 
 1. Download the latest AAR from the [Releases page](https://github.com/lamasatech/lamastech-hardware-sdk/releases/latest) — each release attaches `kioskhardware-lib-<version>.aar` as a downloadable asset. Place it in your app's `libs/` directory. To build the [`app/`](app/) sample, save it as `app/libs/kioskhardware-release.aar`.
-2. Inside `build.gradle` add:
+2. In `settings.gradle.kts`, add the JitPack repository:
 
 ```kotlin
-implementation(files("libs/kioskhardware-lib-<version>.aar"))
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+    }
+}
 ```
 
-3. Create an `App` class to initialize the SDK:
+3. In your app's `build.gradle.kts`, add the SDK and the libraries it uses:
+
+```kotlin
+dependencies {
+    implementation(files("libs/kioskhardware-lib-<version>.aar"))
+    implementation("com.github.topjohnwu.libsu:core:6.0.0")
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+}
+```
+
+4. Create an `App` class to initialize the SDK:
 
 ```kotlin
 class App : Application() {
@@ -1863,6 +1881,7 @@ If your app enables code minification, add to `proguard-rules.pro`:
 ```proguard
 -keep class com.lamasatech.kioskhardware.** { *; }
 -keep class com.topjohnwu.superuser.** { *; }
+-dontwarn kotlinx.parcelize.Parcelize
 ```
 
 ---
