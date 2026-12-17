@@ -646,7 +646,7 @@ Uninstall an app silently.
 ---
 
 ```kotlin
-fun setAllowUninstall(allowed: Boolean)
+fun setAllowUninstall(context: Context, allowed: Boolean)
 ```
 Allow or block app uninstallation on the device. `false` for kiosk lockdown.
 
@@ -664,7 +664,7 @@ Set an app as the default home launcher.
 ---
 
 ```kotlin
-fun setDefaultLauncher(componentName: ComponentName): Int
+fun setDefaultLauncher(context: Context, componentName: ComponentName): Int
 ```
 Set a specific activity as the default home launcher.
 
@@ -733,7 +733,7 @@ fun isDaemonsActivityVerifiable(): Boolean
 ---
 
 ```kotlin
-fun netGetCurrentNetType(): String?
+fun netGetCurrentNetType(context: Context): String?
 ```
 Get the current network connection type.
 
@@ -747,7 +747,7 @@ Get the current network connection type.
 ---
 
 ```kotlin
-fun netGetMacAddress(type: String?): String?
+fun netGetMacAddress(context: Context, type: String?): String?
 ```
 Get the MAC address of a network interface.
 
@@ -758,7 +758,7 @@ Get the MAC address of a network interface.
 ---
 
 ```kotlin
-fun netSetNetWork(type: String?, enable: Boolean): Int
+fun netSetNetWork(context: Context, type: String?, enable: Boolean): Int
 ```
 Enable or disable a network interface.
 
@@ -770,7 +770,7 @@ Enable or disable a network interface.
 ---
 
 ```kotlin
-fun netGetNetWork(type: String?): Int
+fun netGetNetWork(context: Context, type: String?): Int
 ```
 Get network switch status. Returns `1` = open, `0` = closed.
 
@@ -792,14 +792,14 @@ Set network connection mode (static or dynamic).
 ---
 
 ```kotlin
-fun netGetNetWorkModel(type: String?): Int
+fun netGetNetWorkModel(context: Context, type: String?): Int
 ```
 Get network connection mode. Returns `0` = dynamic, `1` = static.
 
 ---
 
 ```kotlin
-fun netGetWifiRssi(level: Int): Int
+fun netGetWifiRssi(context: Context, level: Int): Int
 ```
 Get WiFi signal strength level.
 
@@ -810,7 +810,7 @@ Get WiFi signal strength level.
 ---
 
 ```kotlin
-fun netSetWifiAp(enable: Boolean): Int
+fun netSetWifiAp(context: Context, enable: Boolean): Int
 ```
 Enable or disable WiFi hotspot.
 
@@ -819,14 +819,14 @@ Enable or disable WiFi hotspot.
 ---
 
 ```kotlin
-fun netGetWifiAp(): Int
+fun netGetWifiAp(context: Context): Int
 ```
 Get WiFi hotspot status. Returns `1` = open, `0` = closed.
 
 ---
 
 ```kotlin
-fun netSetWifiConnect(account: String?, pwd: String?, type: Int, mode: Int, info: NetworkInfo?): Int
+fun netSetWifiConnect(context: Context, account: String?, pwd: String?, type: Int, mode: Int, info: NetworkInfo?): Int
 ```
 Connect to a WiFi network.
 
@@ -841,16 +841,16 @@ Connect to a WiFi network.
 ---
 
 ```kotlin
-fun netGetNetWorkInf(type: String?): NetworkInfo?
+fun netGetNetWorkInf(context: Context, type: String?): NetworkInfo?
 ```
 Get current network information (IP, gateway, mask, DNS).
 
 ---
 
 ```kotlin
-fun netGetImeiNumber(): String?
-fun netGetIccidNumber(): String?
-fun netGetImsiNumber(): String?
+fun netGetImeiNumber(context: Context): String?
+fun netGetIccidNumber(context: Context): String?
+fun netGetImsiNumber(context: Context): String?
 ```
 Get mobile network identifiers (IMEI, ICCID, IMSI). Returns `null` when the value can't be read.
 
@@ -928,7 +928,7 @@ Get current network priority order. Only `S3568` reads the configured order. The
 ---
 
 ```kotlin
-fun netSetNetworkMultiEnable(enable: Boolean, callback: (Result<Int>) -> Unit)
+fun netSetNetworkMultiEnable(context: Context, enable: Boolean, callback: (Result<Int>) -> Unit)
 ```
 Enable or disable multi-network coexistence (takes effect after reboot).
 
@@ -937,7 +937,7 @@ Enable or disable multi-network coexistence (takes effect after reboot).
 ---
 
 ```kotlin
-fun netGetNetworkMultiEnable(callback: (Result<Int>) -> Unit)
+fun netGetNetworkMultiEnable(context: Context, callback: (Result<Int>) -> Unit)
 ```
 Get multi-network coexistence status.
 
@@ -962,14 +962,14 @@ Get ethernet state. Returns `true` = enabled.
 ---
 
 ```kotlin
-fun getEthIPAddress(): String?
+fun getEthIPAddress(context: Context): String?
 ```
 Get the current ethernet IP address.
 
 ---
 
 ```kotlin
-fun getEthMacAddress(): String?
+fun getEthMacAddress(context: Context): String?
 ```
 Get the ethernet MAC address.
 
@@ -1201,7 +1201,7 @@ Dump the power manager's internal state (`dumpsys power`) to `filePath` — wake
 ---
 
 ```kotlin
-fun getPowerSupplyStatus(): String?
+fun getPowerSupplyStatus(context: Context): String?
 ```
 Report power/charger state. Combines raw driver `power_supply` data with the OS-level battery summary, so it works even on boards whose kernel exposes no power sysfs nodes.
 
@@ -1367,7 +1367,7 @@ Start an OTA firmware update.
 ---
 
 ```kotlin
-fun setTimeZone(zone: String): Boolean
+fun setTimeZone(context: Context, zone: String): Boolean
 ```
 Set the device timezone (e.g. `"Asia/Riyadh"`).
 
