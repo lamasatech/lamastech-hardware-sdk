@@ -26,7 +26,7 @@ Android SDK for controlling Lamasa kiosk hardware. Provides a unified API for de
   - [System Settings](#system-settings)
 - [Serial (RFID & QR)](#serial-rfid--qr)
   - [RFID details and number helpers](#rfid-details-and-number-helpers)
-  - [Recovery & health (advanced)]
+  - [Recovery & health (advanced)](#recovery--health-advanced)
   - [Quick Example](#quick-example)
 - [Supported Devices](#supported-devices)
 - [Support Matrix](#support-matrix)
@@ -42,17 +42,17 @@ Android SDK for controlling Lamasa kiosk hardware. Provides a unified API for de
 - [`app/`](app/) — the SDK sample app: device management, display, LEDs, GPIO, network, package/launcher management, and RFID/QR.
 - [`camera-sample/`](camera-sample/) — a separate sample for camera preview, face detection, mic input, and media playback.
 - [`sample-apk/`](sample-apk/) — latest built APKs for both samples above (`hardware-sample-<version>.apk`, `camera-sample-<version>.apk`).
-- For the SDK library itself (`kioskhardware-release.aar`), check the [latest Release](https://github.com/lamasatech/lamastech-hardware-sdk/releases/latest).
+- For the SDK library itself (`kioskhardware-lib-<version>.aar`), check the [latest Release](https://github.com/lamasatech/lamastech-hardware-sdk/releases/latest).
 
 ---
 
 ## How to Add Lib to Your Project
 
-1. Download the latest AAR from the [Releases page](https://github.com/lamasatech/lamastech-hardware-sdk/releases/latest) — each release attaches `kiosk-hardware-lib-<version>.aar` as a downloadable asset. Place it in your app's `libs/` directory, renamed to `kioskhardware-release.aar` (or update the path below to match the downloaded filename).
+1. Download the latest AAR from the [Releases page](https://github.com/lamasatech/lamastech-hardware-sdk/releases/latest) — each release attaches `kioskhardware-lib-<version>.aar` as a downloadable asset. Place it in your app's `libs/` directory. To build the [`app/`](app/) sample, save it as `app/libs/kioskhardware-release.aar`.
 2. Inside `build.gradle` add:
 
 ```kotlin
-implementation(files("libs/kioskhardware-release.aar"))
+implementation(files("libs/kioskhardware-lib-<version>.aar"))
 ```
 
 3. Create an `App` class to initialize the SDK:
@@ -271,7 +271,7 @@ Set screen brightness.
 
 | Parameter | Description |
 |:--|:--|
-| brightness | Brightness value. Range depends on device: some models accept **0-100**, others accept **0-255**. Higher value = brighter. |
+| brightness | Brightness as a percentage, **0-100** on every model. Higher value = brighter. |
 
 ---
 
@@ -374,14 +374,16 @@ Get screen backlight status.
 ---
 
 ```kotlin
-fun setTimeOut(timeout: Int, callback: (Result<Boolean>) -> Unit)
+fun setTimeOut(context: Context, timeout: Int, callback: (Result<Boolean>) -> Unit)
 ```
 Set screen timeout (auto-sleep).
 
 | Parameter | Description |
 |:--|:--|
-| timeout | Value in milliseconds (e.g. `60000` = 1 minute). `0` = never sleep |
-| callback | Result callback |
+| timeout | Value in milliseconds (e.g. `60000` = 1 minute). `0` or less = never sleep. Values above 30 minutes are capped at 30 minutes |
+| callback | `Success` once the new timeout is confirmed, otherwise `Failure` |
+
+Any timeout other than never also turns off Android's "Stay awake while charging" option, because the screen would otherwise stay on. The callback gets `Failure` if that option stays on.
 
 ---
 
@@ -692,7 +694,7 @@ Get the current auto-start app package name.
 ---
 
 ```kotlin
-fun setDaemonsActivity(packageName: String?, timeMillisecond: Long, broadcastEnable: Boolean)
+fun setDaemonsActivity(packageName: String?, timeMillisecond: Long, broadcastEnable: Boolean): Int
 ```
 Set up a daemon to keep an app alive (auto-restart if killed).
 
@@ -701,6 +703,14 @@ Set up a daemon to keep an app alive (auto-restart if killed).
 | packageName | Package name to guard. Use `/` to specify class: `com.example.app/.MainActivity` |
 | timeMillisecond | Interval to check and restart the app (in milliseconds) |
 | broadcastEnable | Whether to send a broadcast when the app exits |
+
+| Returns | Meaning |
+|:--|:--|
+| `0` | Success, confirmed by the device (`S3568` only) |
+| `1` | Request sent, but this model can't confirm it (`RK3566`, `RK3576`) |
+| Negative, e.g. `-1` | Failure |
+
+Check for `< 0` to detect a failure. Don't call it on the main thread: it can block for about a second.
 
 ---
 
@@ -868,6 +878,8 @@ Set up network guard/watchdog to automatically detect and repair network issues.
 | logPath | Log file path |
 | reboot | `true`: restart device on repair failure, `false`: enter sleep mode |
 
+On **RK3576**, `ipIntranet`, `logPath` and `reboot` are ignored.
+
 ---
 
 ```kotlin
@@ -884,6 +896,7 @@ Get network guard config. The returned list depends on the model:
 
 - **S3568:** `[type, interval, external IP, internal IP, log path, reboot flag]`
 - **Zentron21:** `[enabled, type, interval (minutes), external IP, internal IP, log path, reboot flag, last status code, check count, repaired count, failed count, status text]`
+- **RK3576:** the same 12 positions as Zentron21. Only `enabled`, `type`, `interval (minutes)` and `external IP` hold values; the reboot flag is always `0` and the rest are `null`.
 
 ---
 
@@ -1371,7 +1384,7 @@ Get or set the NTP server URL (e.g. `"pool.ntp.org"`).
 ```kotlin
 fun setVolume(context: Context?, volume: Int): Int
 ```
-Set the device volume.
+Set the device volume, **0-100** on every model. Returns `0` on success, `-1` on failure.
 
 ---
 
@@ -1422,7 +1435,7 @@ Grant accessibility permission to a service.
 ```kotlin
 class SerialManager(context: Context? = null)
 ```
-Create one `SerialManager` per screen/session that needs scanning. Passing `context` (typically the ApplicationContext).
+Create one `SerialManager` per screen/session that needs scanning. Pass `context` (typically the ApplicationContext); recovery and health checks need it.
 
 Port and baud rate are auto-detected from the port the running device model declares (see [Supported Devices](#supported-devices-1) below for which models declare which). If a model doesn't declare that capability and no config was given, the corresponding read/flow/callback simply never produces a value — **it does not throw**.
 
@@ -1454,11 +1467,8 @@ lifecycleScope.launch {
 > uppercase hex string** (e.g. `044C5331`, `536B652D020001`), most-significant-byte first. Convert it to
 > decimal or any other format on your side if you need it, and store it as a **string**, not an integer.
 >
-> Serial readers report the UID byte-exact, so leading `00` bytes are preserved (`002AB3C4`). Some units
-> use a **keyboard/ASCII reader that emits the UID as a decimal number** — that reader discards
-> leading-zero bytes before the SDK sees them, so the same card can come back **without** its leading
-> zeros (`2AB3C4`) on those units. Real UIDs are only 4 or 7 bytes, so if you need byte-exact matching
-> across a mixed fleet, **left-pad the hex to 8 or 14 characters** on your side.
+> Leading zeros can be missing on some units. If you need byte-exact matching, **left-pad the hex to the
+> card's full length**: 8 hex characters for 4-byte cards, 14 for 7-byte cards.
 
 ---
 
@@ -1608,9 +1618,9 @@ A complete working example is also in this repo's demo app: `ScannerActivity` (`
 
 | Model | Devices |
 |:--|:--|
-| **RK3576** | Any device model containing `RK3576` |
+| **RK3576** | Any model containing `3576`, e.g. LT-ACCRK3576, LT-ACCRK3576-poe |
 | **RK3566** | Zentron_5 |
-| **S3568** | VersiV1s3568, VersiV2s3568, MuroDv1s3568, MuroDv2s3568, CanvasV2s3568 |
+| **S3568** | VersiV1s3568, VersiV2s3568, MuroDv1s3568, MuroDv2s3568, CanvasV2s3568, MuroM2-43-V3s3568, and any model containing `3568` |
 | **Zentron** | rk3288, LT-Zentron8, LT-Zentron15, LD-AITemp |
 | **Zentron21** | Zentron_21 |
 
@@ -1621,6 +1631,8 @@ The SDK auto-detects the device model at runtime. You do not need to specify the
 ## Support Matrix
 
 The table below shows which functions are available on each device model. **Yes** = supported, **-** = not supported (will throw `NotSupportedMethodException`).
+
+The **Zentron** column also covers **Zentron21**, with one difference: Zentron21 supports Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetworkProtectConfig`, `readNetworkProtectPolicy`) and the other Zentron models don't.
 
 ### Power
 
@@ -1684,12 +1696,12 @@ The table below shows which functions are available on each device model. **Yes*
 | `getIOPortStatus` | Yes | Yes | Yes | Yes |
 | `getGpioDirection` | Yes | - | Yes | Yes |
 | `setGpioDirection` | Yes | - | Yes | Yes |
-| `setRelayIoMode` | - | Yes | Yes | Yes |
-| `getRelayIoMode` | - | Yes | Yes | Yes |
-| `setRelayIoValue` | - | Yes | Yes | Yes |
-| `getRelayIoValue` | - | Yes | Yes | Yes |
-| `applyOpenRelay` | - | Yes | Yes | Yes |
-| `applyCloseRelay` | - | Yes | Yes | Yes |
+| `setRelayIoMode` | Yes | Yes | Yes | Yes |
+| `getRelayIoMode` | Yes | Yes | Yes | Yes |
+| `setRelayIoValue` | Yes | Yes | Yes | Yes |
+| `getRelayIoValue` | Yes | Yes | Yes | Yes |
+| `applyOpenRelay` | Yes | Yes | Yes | Yes |
+| `applyCloseRelay` | Yes | Yes | Yes | Yes |
 
 ### Package Management
 
@@ -1730,16 +1742,14 @@ The table below shows which functions are available on each device model. **Yes*
 | `netGetIccidNumber` | Yes | Yes | Yes | Yes |
 | `netGetImsiNumber` | Yes | Yes | Yes | Yes |
 | `setMobileDataEnabled` | Yes | Yes | Yes | Yes |
-| `netSetNetworkProtect` | - | - | Yes | - |
-| `netGetNetworkProtectEnable` | - | - | Yes | - |
-| `netGetNetworkProtectConfig` | - | - | Yes | - |
+| `netSetNetworkProtect` | Yes | - | Yes | - |
+| `netGetNetworkProtectEnable` | Yes | - | Yes | - |
+| `netGetNetworkProtectConfig` | Yes | - | Yes | - |
 | `readNetworkProtectPolicy` | Yes | - | Yes | - |
 | `netSetNetworkPriority` | - | - | Yes | - |
 | `netGetNetworkPriority` | - | - | Yes | - |
 | `netSetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
 | `netGetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
-
-Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetworkProtectConfig`) is also supported on **Zentron21** (`Zentron_21`) from 0.1.3, and so is `readNetworkProtectPolicy`. Other Zentron models (`rk3288`, `LT-Zentron8`, `LT-Zentron15`, `LD-AITemp`) do not support it.
 
 ### Ethernet
 
@@ -1797,20 +1807,15 @@ Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetw
 
 ### Supported Devices
 
-Straight from `ModelType`: every declared model and the RFID/QR serial port `SerialManager` auto-detects for it. `-` means that model declares no such port — the corresponding read/flow/callback never produces a value; it does **not** throw `NotSupportedMethodException` like the tables above. Any of these can still be forced manually via `rfidPortOverride`/`qrPortOverride`.
+Every supported model and the RFID/QR serial port `SerialManager` auto-detects for it. `-` means that model declares no such port — the corresponding read/flow/callback never produces a value; it does **not** throw `NotSupportedMethodException` like the tables above. Any of these can still be forced manually by passing a `SerialPortConfig` as the `config` parameter.
 
-| Model | Device names (`Build.MODEL`) | RFID (`readRfid`/`rfidFlow`/`rfidCallback`) | QR (`readQr`/`qrFlow`/`qrCallback`) |
+| Model | Device names (`Build.MODEL`) | RFID (`readRfid`/`rfidFlow`/`setRfidCallback`) | QR (`readQr`/`qrFlow`/`setQrCallback`) |
 |:--|:--|:--|:--|
-| Old3280 | `3280` | - | - |
-| Old3288 | `3288` | - | - |
-| OctopusA83 | `Octopus A83 F1` | `/dev/ttyS3` @ 9600 | - |
 | Zentron | `rk3288`, `LT-Zentron8`, `LT-Zentron15`, `LD-AITemp`, `rk3288_tdx` | `/dev/ttyS1` @ 9600 | `/dev/ttyACM0` @ 9600 |
 | Zentron21 | `Zentron_21` | `/dev/ttyS3` @ 9600 | `/dev/ttyACM0` @ 9600 |
-| Visipoint15 | `Visipoint 15` | `/dev/ttyS4` @ 115200 | - |
-| Default | Any unrecognized model of a supported board (fallback) | `/dev/ttyS3` @ 9600 | - |
-| S3568 | `VersiV1s3568`, `VersiV2s3568`, `MuroDv1s3568`, `MuroDv2s3568`, `CanvasV2s3568`, `MuroM2-43-V3s3568` | - | - |
+| S3568 | `VersiV1s3568`, `VersiV2s3568`, `MuroDv1s3568`, `MuroDv2s3568`, `CanvasV2s3568`, `MuroM2-43-V3s3568`, and any model containing `3568` | - | - |
 | RK3566 | `Zentron_5` | `/dev/ttyS3` @ 9600 | `/dev/ttyUSB0` @ 115200 |
-| RK3576 | Any model containing `RK3576`, or `LT-ACCRK3576-poe` | `/dev/ttyS3` @ 9600 | `/dev/ttyUSB0` @ 115200 |
+| RK3576 | Any model containing `3576`, e.g. `LT-ACCRK3576`, `LT-ACCRK3576-poe` | `/dev/ttyS3` @ 9600 | `/dev/ttyACM0` @ 9600 |
 
 ---
 
@@ -1841,7 +1846,7 @@ Functions that return `Int` use these standard error codes:
 | Code | Name | Description |
 |:--|:--|:--|
 | `0` | RET_API_OK | Success |
-| `-1` | RET_API_ERR_NG | Not supported |
+| `-1` | RET_API_ERR_NG | Failure / not supported |
 | `-2` | RET_API_ERR_PARA | Wrong parameter |
 | `-3` | RET_API_ERR_FILE_EXISTS | File does not exist |
 | `-4` | RET_API_ERR_PERMISSION_DENIED | Permission denied |
