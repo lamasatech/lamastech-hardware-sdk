@@ -433,8 +433,6 @@ Check whether an output is currently turned off by `setScreenOutputs`. A screen 
 
 > Check `Model.isSupportLed` before calling LED methods.
 
-> **Removed in 0.3.0:** `toggleBlueLight()` and `isSupportBlue()`. The status light has no blue channel. Use `turnOnLight()` or `setLightChannel()` with `RED`, `GREEN` or `WHITE`.
-
 ---
 
 ```kotlin
