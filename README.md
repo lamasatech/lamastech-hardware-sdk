@@ -55,14 +55,7 @@ Android SDK for controlling Lamasa kiosk hardware. Provides a unified API for de
 implementation(files("libs/kioskhardware-release.aar"))
 ```
 
-3. Add `libsu` **6.0.0**, which the SDK needs from 0.3.0. If your app already uses 5.x, update it together with the SDK. It is hosted on JitPack, so add `maven { url = uri("https://jitpack.io") }` to your repositories:
-
-```kotlin
-implementation("com.github.topjohnwu.libsu:core:6.0.0")
-implementation("com.github.topjohnwu.libsu:service:6.0.0")
-```
-
-4. Create an `App` class to initialize the SDK:
+3. Create an `App` class to initialize the SDK:
 
 ```kotlin
 class App : Application() {
