@@ -441,6 +441,8 @@ fun toggleWhiteLight(value: Int): Int
 ```
 Toggle individual LED lights. `1` = on, `0` = off.
 
+> **Deprecated:** still works, but use `setLightChannel(color, on)` instead.
+
 ---
 
 ```kotlin
@@ -449,6 +451,8 @@ fun turnOnRedLight()
 fun turnOnWhiteLight()
 ```
 Turn on a specific LED color.
+
+> **Deprecated:** still works, but use `turnOnLight(color)` instead.
 
 ---
 
@@ -464,12 +468,16 @@ fun turnOffRedGreenLight()
 ```
 Turn off red and green lights only.
 
+> **Deprecated:** still works, but use `setLightChannel(color, false)` for `RED` and `GREEN` instead.
+
 ---
 
 ```kotlin
 fun isSupportRed(): Boolean
 ```
 Check if the red LED is supported by the device firmware.
+
+> **Deprecated:** still works, but use `getSupportedLightColors()` instead.
 
 ---
 
