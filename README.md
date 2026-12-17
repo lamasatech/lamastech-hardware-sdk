@@ -278,7 +278,7 @@ Set screen brightness.
 ```kotlin
 fun getBrightness(context: Context): Int
 ```
-*From 0.3.0.* Read the main screen's brightness as a percentage, **0-100**. `setBrightness(context, getBrightness(context))` leaves the screen unchanged.
+Read the main screen's brightness as a percentage, **0-100**. `setBrightness(context, getBrightness(context))` leaves the screen unchanged.
 
 ---
 
@@ -388,7 +388,7 @@ Set screen timeout (auto-sleep).
 ```kotlin
 fun getTimeOut(context: Context): Int
 ```
-*From 0.3.0.* Read the current screen timeout in milliseconds.
+Read the current screen timeout in milliseconds.
 
 | Return | Description |
 |:--|:--|
@@ -399,7 +399,7 @@ fun getTimeOut(context: Context): Int
 ```kotlin
 fun setScreenOutputs(lvds: Boolean, hdmi: Boolean, vp1: Boolean, autoRestoreSeconds: Int): Int
 ```
-*From 0.3.0.* Turn each display output on or off while the device stays awake and interactive, e.g. to hide the screen while a technician works remotely. A restart turns every output back on. Returns `0` on success, negative on failure.
+Turn each display output on or off while the device stays awake and interactive, e.g. to hide the screen while a technician works remotely. A restart turns every output back on. Returns `0` on success, negative on failure.
 
 | Parameter | Description |
 |:--|:--|
@@ -421,7 +421,7 @@ device.setScreenOutputs(lvds = true, hdmi = true, vp1 = true, autoRestoreSeconds
 ```kotlin
 fun isScreenBlanked(output: ScreenOutput): Int
 ```
-*From 0.3.0.* Check whether an output is currently turned off by `setScreenOutputs`. A screen that is off because of the normal screen timeout doesn't count.
+Check whether an output is currently turned off by `setScreenOutputs`. A screen that is off because of the normal screen timeout doesn't count.
 
 | Return | Description |
 |:--|:--|
@@ -457,7 +457,7 @@ Turn on a specific LED color.
 ```kotlin
 fun turnOffLight(): Int
 ```
-Turn off all LED lights. From 0.3.0 it returns `0` on success, `-1` on failure.
+Turn off all LED lights. Returns `0` on success, `-1` on failure.
 
 ---
 
@@ -478,21 +478,21 @@ Check if the red LED is supported by the device firmware.
 ```kotlin
 fun getSupportedLightColors(): Set<LedColor>
 ```
-*From 0.3.0.* Which colour channels this board has. Every current board has `LedColor.RED`, `LedColor.GREEN` and `LedColor.WHITE`.
+Which colour channels this board has. Every current board has `LedColor.RED`, `LedColor.GREEN` and `LedColor.WHITE`.
 
 ---
 
 ```kotlin
 fun turnOnLight(color: LedColor): Int
 ```
-*From 0.3.0.* Show one colour only: all channels off, then this one on. Returns `0` on success, `-1` on failure or when the colour isn't on the board.
+Show one colour only: all channels off, then this one on. Returns `0` on success, `-1` on failure or when the colour isn't on the board.
 
 ---
 
 ```kotlin
 fun setLightChannel(color: LedColor, on: Boolean): Int
 ```
-*From 0.3.0.* Switch one channel and leave the others, to mix colours (e.g. `RED` + `GREEN`). Returns `0` on success, `-1` on failure or when the colour isn't on the board.
+Switch one channel and leave the others, to mix colours (e.g. `RED` + `GREEN`). Returns `0` on success, `-1` on failure or when the colour isn't on the board.
 
 > Mixing is a rough guide only: it depends on the light's hardware and may differ from model to model. Usually `RED` + `GREEN` looks light yellow, `RED` + `WHITE` pink, `GREEN` + `WHITE` pale green. Check on the target kiosk before relying on a mixed colour.
 
@@ -708,7 +708,7 @@ Get the currently guarded app package name.
 ```kotlin
 fun isDaemonsActivityVerifiable(): Boolean
 ```
-*From 0.3.0.* `true` when this model confirms `setDaemonsActivity` and reads the guarded app back. Use it to choose between the device's own daemon and your own watchdog. Currently `true` only on `S3568`.
+`true` when this model confirms `setDaemonsActivity` and reads the guarded app back. Use it to choose between the device's own daemon and your own watchdog. Currently `true` only on `S3568`.
 
 ---
 
@@ -884,7 +884,7 @@ Get network guard config. The returned list depends on the model:
 ```kotlin
 fun readNetworkProtectPolicy(): NetworkProtectPolicy
 ```
-*From 0.3.0.* Read the network guard settings back in the same form on every model. A `null` field could not be verified.
+Read the network guard settings back in the same form on every model. A `null` field could not be verified.
 
 The result has `enabled`, `type`, `time`, `ipInternet`, `ipIntranet`, `logPath` and `reboot`.
 
@@ -1005,7 +1005,7 @@ Control the cooling fan. `1` = on, `0` = off.
 ```kotlin
 suspend fun removeUnusedSharedLibraries(): SharedLibraryCleanupResult
 ```
-*From 0.3.0.* Regular cleanup: uninstalls old, unused versions of shared libraries, such as those left behind by Chrome/WebView updates. App caches are **not** touched, and Android refuses to remove versions still in use. Requires root.
+Regular cleanup: uninstalls old, unused versions of shared libraries, such as those left behind by Chrome/WebView updates. App caches are **not** touched, and Android refuses to remove versions still in use. Requires root.
 
 The result has `success`, `removed`, `kept`, `freedBytes`, `freePercentAfter`, `durationMs` and `error`.
 
@@ -1014,14 +1014,14 @@ The result has `success`, `removed`, `kept`, `freedBytes`, `freePercentAfter`, `
 ```kotlin
 suspend fun getTotalCacheBytes(): Long?
 ```
-*From 0.3.0.* Total size of all apps' caches in bytes, or `null` if it can't be measured. Use it to decide whether `trimCaches()` is worth it (e.g. only when caches are over 500 MB). Requires root.
+Total size of all apps' caches in bytes, or `null` if it can't be measured. Use it to decide whether `trimCaches()` is worth it (e.g. only when caches are over 500 MB). Requires root.
 
 ---
 
 ```kotlin
 suspend fun trimCaches(): TrimCachesResult
 ```
-*From 0.3.0.* Emergency cleanup only: clears the caches of **all** apps and removes unused Chrome/WebView library copies. App data is never touched. It can take several minutes, and your app decides when to call it (e.g. when free space is below 15%). Requires root.
+Emergency cleanup only: clears the caches of **all** apps and removes unused Chrome/WebView library copies. App data is never touched. It can take several minutes, and your app decides when to call it (e.g. when free space is below 15%). Requires root.
 
 The result has `success`, `freedBytes`, `freeBytesBefore`, `freeBytesAfter`, `freePercentAfter`, `durationMs` and `error`.
 
@@ -1152,7 +1152,7 @@ Report why the last boot happened. Falls back to parsing the kernel's own restar
 ```kotlin
 fun getLastBootInfo(context: Context): LastBootInfo
 ```
-*From 0.3.0.* Report when the kiosk last started and why. Covers every restart (power cut, power button, scheduled power-on, another app), not only the ones made through the SDK. It may take a few seconds, so call it off the main thread.
+Report when the kiosk last started and why. Covers every restart (power cut, power button, scheduled power-on, another app), not only the ones made through the SDK. It may take a few seconds, so call it off the main thread.
 
 | Field | Description |
 |:--|:--|
@@ -1498,8 +1498,6 @@ The generic counterpart to `rfidFlow`/`qrFlow` for an arbitrary serial device th
 
 ### RFID details and number helpers
 
-*From 0.3.0.*
-
 ```kotlin
 suspend fun readRfidScan(config: SerialPortConfig? = null, timeoutMs: Long = 10_000): RfidScan?
 fun rfidScanFlow(config: SerialPortConfig? = null): SharedFlow<RfidScan>
@@ -1735,7 +1733,7 @@ The table below shows which functions are available on each device model. **Yes*
 | `netSetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
 | `netGetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
 
-Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetworkProtectConfig`) is also supported on **Zentron21** (`Zentron_21`) from 0.1.3, and so is `readNetworkProtectPolicy` from 0.3.0. Other Zentron models (`rk3288`, `LT-Zentron8`, `LT-Zentron15`, `LD-AITemp`) do not support it.
+Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetworkProtectConfig`) is also supported on **Zentron21** (`Zentron_21`) from 0.1.3, and so is `readNetworkProtectPolicy`. Other Zentron models (`rk3288`, `LT-Zentron8`, `LT-Zentron15`, `LD-AITemp`) do not support it.
 
 ### Ethernet
 
