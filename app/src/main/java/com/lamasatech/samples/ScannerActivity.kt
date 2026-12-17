@@ -303,7 +303,7 @@ class ScannerActivity : BaseActivity() {
     }
 
     /**
-     * SV023 hardware ping — round-trip time to the QR scanner, independent of
+     * QR scanner ping — round-trip time to the QR scanner, independent of
      * whether a flow/callback is active. QR-only: there's no RFID equivalent
      * in the SDK.
      */

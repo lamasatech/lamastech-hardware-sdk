@@ -117,8 +117,7 @@ class MainActivity : AppCompatActivity() {
             line("IMSI", safe { device?.netGetImsiNumber(this@MainActivity) })
         }
         section("Hardware") {
-            line("Blue LED supported", safe { device?.isSupportBlue() })
-            line("Red LED supported", safe { device?.isSupportRed() })
+            line("LED colours", safe { device?.getSupportedLightColors()?.joinToString() })
             line("Relay I/O mode", safe { device?.getRelayIoMode() })
             line("Relay I/O value", safe { device?.getRelayIoValue() })
             line("Display rotation", safe { device?.getDisplayRotation(0) })
@@ -174,7 +173,7 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Runs [block] and renders the result as text, or "N/A" if unsupported.
-     * Catches [Throwable], not just [Exception]: some vendor SDK calls that
+     * Catches [Throwable], not just [Exception]: some SDK calls that
      * don't exist on a given firmware build surface as [NoSuchMethodError]
      * (a [LinkageError]), which an `Exception`-only catch would miss.
      */

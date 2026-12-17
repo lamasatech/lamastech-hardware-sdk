@@ -24,19 +24,19 @@
             android:orientation="horizontal">
 
             <Button
-                android:id="@+id/btnBlueOn"
+                android:id="@+id/btnGreenOn"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Blue On"
+                android:text="Green On"
                 android:layout_marginEnd="4dp" />
 
             <Button
-                android:id="@+id/btnBlueOff"
+                android:id="@+id/btnGreenOff"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Blue Off"
+                android:text="Green Off"
                 android:layout_marginStart="4dp" />
         </LinearLayout>
 
@@ -139,16 +139,10 @@
             android:layout_marginBottom="8dp" />
 
         <Button
-            android:id="@+id/btnIsSupportBlue"
+            android:id="@+id/btnSupportedColors"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Is Support Blue?" />
-
-        <Button
-            android:id="@+id/btnIsSupportRed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Is Support Red?" />
+            android:text="Supported Colours" />
 
         <View
             android:layout_width="match_parent"

@@ -25,6 +25,7 @@ Android SDK for controlling Lamasa kiosk hardware. Provides a unified API for de
   - [Firmware & System](#firmware--system)
   - [System Settings](#system-settings)
 - [Serial (RFID & QR)](#serial-rfid--qr)
+  - [RFID details and number helpers](#rfid-details-and-number-helpers)
   - [Recovery & health (advanced)]
   - [Quick Example](#quick-example)
 - [Supported Devices](#supported-devices)
@@ -54,7 +55,14 @@ Android SDK for controlling Lamasa kiosk hardware. Provides a unified API for de
 implementation(files("libs/kioskhardware-release.aar"))
 ```
 
-3. Create an `App` class to initialize the SDK:
+3. Add `libsu` **6.0.0**, which the SDK needs from 0.3.0. If your app already uses 5.x, update it together with the SDK. It is hosted on JitPack, so add `maven { url = uri("https://jitpack.io") }` to your repositories:
+
+```kotlin
+implementation("com.github.topjohnwu.libsu:core:6.0.0")
+implementation("com.github.topjohnwu.libsu:service:6.0.0")
+```
+
+4. Create an `App` class to initialize the SDK:
 
 ```kotlin
 class App : Application() {
@@ -125,7 +133,7 @@ Restart the device immediately.
 | Return | Description |
 |:--|:--|
 | `0` | A reboot mechanism was accepted. This does not guarantee the device will actually restart — no call can promise that, since a successful reboot kills the process before it can report anything. Use `getLastRebootAttempt`/`getLastRebootWasClean` after the fact to check. |
-| `-1` | No mechanism could be issued at all (e.g. no root available, no vendor service present). |
+| `-1` | No mechanism could be issued at all (e.g. no root available, no system service present). |
 
 > **Note:** return values are now uniform across all models. If your code checks for `== 1` on some models, update it to check for `== 0`.
 
@@ -275,6 +283,13 @@ Set screen brightness.
 ---
 
 ```kotlin
+fun getBrightness(context: Context): Int
+```
+*From 0.3.0.* Read the main screen's brightness as a percentage, **0-100**. `setBrightness(context, getBrightness(context))` leaves the screen unchanged.
+
+---
+
+```kotlin
 fun setLcdBrightness(screenId: Int, brightness: Int): Int
 ```
 Set brightness per screen (dual-screen support).
@@ -377,14 +392,59 @@ Set screen timeout (auto-sleep).
 
 ---
 
-### LED Indicators
+```kotlin
+fun getTimeOut(context: Context): Int
+```
+*From 0.3.0.* Read the current screen timeout in milliseconds.
 
-> Check `Model.isSupportLed` before calling LED methods.
+| Return | Description |
+|:--|:--|
+| Int | Timeout in milliseconds. `Int.MAX_VALUE` = never, `-1` = can't be read |
 
 ---
 
 ```kotlin
-fun toggleBlueLight(value: Int): Int
+fun setScreenOutputs(lvds: Boolean, hdmi: Boolean, vp1: Boolean, autoRestoreSeconds: Int): Int
+```
+*From 0.3.0.* Turn each display output on or off while the device stays awake and interactive, e.g. to hide the screen while a technician works remotely. A restart turns every output back on. Returns `0` on success, negative on failure.
+
+| Parameter | Description |
+|:--|:--|
+| lvds | Main LVDS/eDP panel: `true` = on, `false` = off |
+| hdmi | HDMI output: `true` = on, `false` = off |
+| vp1 | Secondary screen: `true` = on, `false` = off |
+| autoRestoreSeconds | When any output is turned off, turn all of them back on after this many seconds. `0` = no timer (not recommended in production) |
+
+```kotlin
+// Turn every screen off for up to 5 minutes
+device.setScreenOutputs(lvds = false, hdmi = false, vp1 = false, autoRestoreSeconds = 300)
+
+// Turn them back on early
+device.setScreenOutputs(lvds = true, hdmi = true, vp1 = true, autoRestoreSeconds = 0)
+```
+
+---
+
+```kotlin
+fun isScreenBlanked(output: ScreenOutput): Int
+```
+*From 0.3.0.* Check whether an output is currently turned off by `setScreenOutputs`. A screen that is off because of the normal screen timeout doesn't count.
+
+| Return | Description |
+|:--|:--|
+| Int | `1`: turned off, `0`: on, negative: error |
+
+---
+
+### LED Indicators
+
+> Check `Model.isSupportLed` before calling LED methods.
+
+> **Removed in 0.3.0:** `toggleBlueLight()` and `isSupportBlue()`. The status light has no blue channel. Use `turnOnLight()` or `setLightChannel()` with `RED`, `GREEN` or `WHITE`.
+
+---
+
+```kotlin
 fun toggleRedLight(value: Int): Int
 fun toggleWhiteLight(value: Int): Int
 ```
@@ -402,9 +462,9 @@ Turn on a specific LED color.
 ---
 
 ```kotlin
-fun turnOffLight()
+fun turnOffLight(): Int
 ```
-Turn off all LED lights.
+Turn off all LED lights. From 0.3.0 it returns `0` on success, `-1` on failure.
 
 ---
 
@@ -416,10 +476,32 @@ Turn off red and green lights only.
 ---
 
 ```kotlin
-fun isSupportBlue(): Boolean
 fun isSupportRed(): Boolean
 ```
-Check if blue/red LED is supported by the device firmware.
+Check if the red LED is supported by the device firmware.
+
+---
+
+```kotlin
+fun getSupportedLightColors(): Set<LedColor>
+```
+*From 0.3.0.* Which colour channels this board has. Every current board has `LedColor.RED`, `LedColor.GREEN` and `LedColor.WHITE`.
+
+---
+
+```kotlin
+fun turnOnLight(color: LedColor): Int
+```
+*From 0.3.0.* Show one colour only: all channels off, then this one on. Returns `0` on success, `-1` on failure or when the colour isn't on the board.
+
+---
+
+```kotlin
+fun setLightChannel(color: LedColor, on: Boolean): Int
+```
+*From 0.3.0.* Switch one channel and leave the others, to mix colours (e.g. `RED` + `GREEN`). Returns `0` on success, `-1` on failure or when the colour isn't on the board.
+
+> Mixing is a rough guide only: it depends on the light's hardware and may differ from model to model. Usually `RED` + `GREEN` looks light yellow, `RED` + `WHITE` pink, `GREEN` + `WHITE` pale green. Check on the target kiosk before relying on a mixed colour.
 
 ---
 
@@ -630,6 +712,13 @@ Get the currently guarded app package name.
 
 ---
 
+```kotlin
+fun isDaemonsActivityVerifiable(): Boolean
+```
+*From 0.3.0.* `true` when this model confirms `setDaemonsActivity` and reads the guarded app back. Use it to choose between the device's own daemon and your own watchdog. Currently `true` only on `S3568`.
+
+---
+
 ### Network
 
 ---
@@ -800,6 +889,15 @@ Get network guard config. The returned list depends on the model:
 ---
 
 ```kotlin
+fun readNetworkProtectPolicy(): NetworkProtectPolicy
+```
+*From 0.3.0.* Read the network guard settings back in the same form on every model. A `null` field could not be verified.
+
+The result has `enabled`, `type`, `time`, `ipInternet`, `ipIntranet`, `logPath` and `reboot`.
+
+---
+
+```kotlin
 fun netSetNetworkPriority(types: Array<String?>?): Int
 ```
 Set network priority (takes effect after reboot).
@@ -908,6 +1006,31 @@ Get the SD card mount path.
 fun setFanOnOff(isEnabled: Int)
 ```
 Control the cooling fan. `1` = on, `0` = off.
+
+---
+
+```kotlin
+suspend fun removeUnusedSharedLibraries(): SharedLibraryCleanupResult
+```
+*From 0.3.0.* Regular cleanup: uninstalls old, unused versions of shared libraries, such as those left behind by Chrome/WebView updates. App caches are **not** touched, and Android refuses to remove versions still in use. Requires root.
+
+The result has `success`, `removed`, `kept`, `freedBytes`, `freePercentAfter`, `durationMs` and `error`.
+
+---
+
+```kotlin
+suspend fun getTotalCacheBytes(): Long?
+```
+*From 0.3.0.* Total size of all apps' caches in bytes, or `null` if it can't be measured. Use it to decide whether `trimCaches()` is worth it (e.g. only when caches are over 500 MB). Requires root.
+
+---
+
+```kotlin
+suspend fun trimCaches(): TrimCachesResult
+```
+*From 0.3.0.* Emergency cleanup only: clears the caches of **all** apps and removes unused Chrome/WebView library copies. App data is never touched. It can take several minutes, and your app decides when to call it (e.g. when free space is below 15%). Requires root.
+
+The result has `success`, `freedBytes`, `freeBytesBefore`, `freeBytesAfter`, `freePercentAfter`, `durationMs` and `error`.
 
 ---
 
@@ -1022,7 +1145,7 @@ Report every `ro.boottime.*` property — per-service `init` start timestamps fo
 
 | Return | Description |
 |:--|:--|
-| String? | Populated on Android 9+ builds with standard AOSP `init`; `null` on older or heavily-forked vendor `init` |
+| String? | Populated on Android 9+ builds with standard AOSP `init`; `null` on older or heavily customized `init` |
 
 ---
 
@@ -1030,6 +1153,20 @@ Report every `ro.boottime.*` property — per-service `init` start timestamps fo
 fun getLastBootReason(): String?
 ```
 Report why the last boot happened. Falls back to parsing the kernel's own restart-command log line when the platform's boot-reason property is unset.
+
+---
+
+```kotlin
+fun getLastBootInfo(context: Context): LastBootInfo
+```
+*From 0.3.0.* Report when the kiosk last started and why. Covers every restart (power cut, power button, scheduled power-on, another app), not only the ones made through the SDK. It may take a few seconds, so call it off the main thread.
+
+| Field | Description |
+|:--|:--|
+| bootTime | When the kiosk last started (epoch milliseconds). Save it and compare later to tell whether the kiosk has restarted |
+| reason | Android's reason for this boot, e.g. `reboot`, `shutdown`, `kernel_panic`. `null` if the device recorded none |
+| initiatedBySdk | `true` if the SDK's `reboot()` or `scheduleReboot()` caused it |
+| wasClean | Whether Android shut down properly before this boot. `null` if unknown |
 
 ---
 
@@ -1366,6 +1503,39 @@ The generic counterpart to `rfidFlow`/`qrFlow` for an arbitrary serial device th
 
 ---
 
+### RFID details and number helpers
+
+*From 0.3.0.*
+
+```kotlin
+suspend fun readRfidScan(config: SerialPortConfig? = null, timeoutMs: Long = 10_000): RfidScan?
+fun rfidScanFlow(config: SerialPortConfig? = null): SharedFlow<RfidScan>
+fun setRfidScanCallback(config: SerialPortConfig? = null, watchScope: CoroutineScope? = null, callback: RfidScanCallback?)
+```
+`readRfid()`, `rfidFlow()` and `setRfidCallback()` still return the card ID as a hex string. Each of these does the same read and returns an `RfidScan` with more detail:
+
+```kotlin
+val scan = serialManager.readRfidScan()
+scan?.uid        // "41257ED5", the same string readRfid() returns
+scan?.rawHex     // every byte the reader sent for this read
+scan?.port       // "/dev/ttyS3"
+```
+
+**Number helpers.** The same card can be printed or stored as different numbers. `RfidNumber` converts the SDK's hex ID:
+
+| Function | Example |
+|:--|:--|
+| `toDecimal(hex)` | `41257ED5` → `1092976341` |
+| `toDecimal(hex, digits)` | `0A1B2C3D`, 10 → `0169552957` |
+| `fromDecimal(decimal)` | `1092976341` → `41257ED5` |
+| `reverseBytes(hex)` | `41257ED5` → `D57E2541` |
+| `padBytes(hex, bytes)` | `2AB3C4`, 4 → `002AB3C4` |
+| `toWiegand26(hex)` | `41257ED5` → facility 37, card 32469 (`037,32469`) |
+
+**Held cards repeat.** Some readers send a held card about once a second, and each repeat is a separate scan. The SDK doesn't filter them; apps that count taps should ignore the same ID seen again within a short window.
+
+---
+
 ### Recovery & health (advanced)
 
 For building your own diagnostics screen or isolating a specific failure mode.
@@ -1471,6 +1641,7 @@ The table below shows which functions are available on each device model. **Yes*
 | Method | RK3576 | RK3566 | S3568 | Zentron |
 |:--|:--:|:--:|:--:|:--:|
 | `setBrightness` | Yes | Yes | Yes | Yes |
+| `getBrightness` | Yes | Yes | Yes | Yes |
 | `setLcdBrightness` | Yes | - | Yes | - |
 | `setRotation` | Yes | Yes | Yes | Yes |
 | `setDisplayRotation` | Yes | Yes | Yes | Yes |
@@ -1480,18 +1651,23 @@ The table below shows which functions are available on each device model. **Yes*
 | `setLcdBackLightEnable` | Yes | - | Yes | - |
 | `getLcdBackLightEnable` | Yes | - | Yes | - |
 | `setTimeOut` | Yes | Yes | Yes | Yes |
+| `getTimeOut` | Yes | Yes | Yes | Yes |
+| `setScreenOutputs` | Yes | Yes | Yes | - |
+| `isScreenBlanked` | Yes | Yes | Yes | - |
 
 ### LED
 
 | Method | RK3576 | RK3566 | S3568 | Zentron |
 |:--|:--:|:--:|:--:|:--:|
-| `toggleBlueLight` | - | Yes | Yes | Yes |
-| `toggleRedLight` | - | Yes | Yes | Yes |
-| `toggleWhiteLight` | - | - | Yes | Yes |
-| `turnOnGreenLight` | - | Yes | Yes | Yes |
-| `turnOnRedLight` | - | Yes | Yes | Yes |
-| `turnOnWhiteLight` | - | Yes | Yes | Yes |
-| `turnOffLight` | - | Yes | Yes | Yes |
+| `toggleRedLight` | Yes | Yes | Yes | Yes |
+| `toggleWhiteLight` | Yes | - | Yes | Yes |
+| `turnOnGreenLight` | Yes | Yes | Yes | Yes |
+| `turnOnRedLight` | Yes | Yes | Yes | Yes |
+| `turnOnWhiteLight` | Yes | Yes | Yes | Yes |
+| `turnOffLight` | Yes | Yes | Yes | Yes |
+| `getSupportedLightColors` | Yes | Yes | Yes | Yes |
+| `turnOnLight` | Yes | Yes | Yes | Yes |
+| `setLightChannel` | Yes | Yes | Yes | Yes |
 
 ### System UI
 
@@ -1536,6 +1712,7 @@ The table below shows which functions are available on each device model. **Yes*
 | `getSystemBootApp` | - | - | Yes | - |
 | `setDaemonsActivity` | Yes | Yes | Yes | - |
 | `getDaemonsActivity` | - | - | Yes | - |
+| `isDaemonsActivityVerifiable` | Yes | Yes | Yes | Yes |
 
 ### Network
 
@@ -1559,12 +1736,13 @@ The table below shows which functions are available on each device model. **Yes*
 | `netSetNetworkProtect` | - | - | Yes | - |
 | `netGetNetworkProtectEnable` | - | - | Yes | - |
 | `netGetNetworkProtectConfig` | - | - | Yes | - |
+| `readNetworkProtectPolicy` | Yes | - | Yes | - |
 | `netSetNetworkPriority` | - | - | Yes | - |
 | `netGetNetworkPriority` | - | - | Yes | - |
 | `netSetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
 | `netGetNetworkMultiEnable` | Yes | Yes | Yes | Yes |
 
-Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetworkProtectConfig`) is also supported on **Zentron21** (`Zentron_21`) from 0.1.3. Other Zentron models (`rk3288`, `LT-Zentron8`, `LT-Zentron15`, `LD-AITemp`) do not support it.
+Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetworkProtectConfig`) is also supported on **Zentron21** (`Zentron_21`) from 0.1.3, and so is `readNetworkProtectPolicy` from 0.3.0. Other Zentron models (`rk3288`, `LT-Zentron8`, `LT-Zentron15`, `LD-AITemp`) do not support it.
 
 ### Ethernet
 
@@ -1584,6 +1762,9 @@ Network Guard (`netSetNetworkProtect`, `netGetNetworkProtectEnable`, `netGetNetw
 | `setUsbPower` | Yes | Yes | Yes | Yes |
 | `getSDCardPath` | Yes | Yes | Yes | Yes |
 | `setFanOnOff` | - | - | Yes | Yes |
+| `removeUnusedSharedLibraries` | Yes | Yes | Yes | Yes |
+| `getTotalCacheBytes` | Yes | Yes | Yes | Yes |
+| `trimCaches` | Yes | Yes | Yes | Yes |
 
 ### Screenshot
 
@@ -1643,12 +1824,12 @@ Some functions are not available on every device model. These will throw `NotSup
 ```kotlin
 // Option 1: Check feature support
 if (Model.isSupportLed) {
-    device.turnOnGreenLight()
+    device.turnOnLight(LedColor.GREEN)
 }
 
 // Option 2: Catch the exception
 try {
-    device.toggleBlueLight(1)
+    device.setFanOnOff(1)
 } catch (e: NotSupportedMethodException) {
     Log.w("KioskSDK", "Not supported on this device")
 }
